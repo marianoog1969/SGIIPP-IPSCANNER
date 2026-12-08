@@ -1,5 +1,10 @@
 # SGIIPP-IPSCANNER · Version history
 
+## 3.2.0 · 2026-12-08
+- Improvement: scanning is faster; the ARP table (MAC) is read once and reused instead of launching `arp -a` for every device.
+- Improvement: the confirmations for shutdown, reboot and bulk actions now show the **full list** of affected devices (scrollable), not just the first 12.
+- New: **first-run wizard**: detects your networks, suggests the range and scans in one click. It can be turned off.
+
 ## 3.1.0 · 2026-11-20
 - Improvement: the name is now taken from the device itself via NetBIOS (UDP 137, fast, no processes spawned) and wins over DNS when they differ; the old DNS name is shown in the ↺ tooltip. Fixes reused IPs whose DNS (PTR and A) still has the old name, like MU4WXLIBVIG → MU45CD3137095.
 - Fix: names of devices that no longer exist (stale reverse-DNS records, like “mu4wX…”) are no longer shown. The DNS name is only accepted if forward DNS confirms it for that same IP; otherwise the device's own NetBIOS name is used, or the name is left empty.

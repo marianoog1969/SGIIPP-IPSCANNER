@@ -384,3 +384,9 @@ ul.cmp li { margin: 2px 0; font-family: Consolas, monospace; }
 .swver { color: var(--muted, #667); white-space: nowrap; font-variant-numeric: tabular-nums; }
 
 .old-name { margin-left: 5px; color: #b45309; font-size: 12px; cursor: help; }
+
+/* v3.2.0 · confirmaciones con lista y asistente */
+.confirm-list { max-height: 260px; overflow-y: auto; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; margin: 0; list-style: none; }
+.confirm-list li { padding: 2px 0; }
+.btn.danger-solid { background: #c0392b; border-color: #c0392b; color: #fff; }
+.btn.danger-solid:hover { filter: brightness(1.1); }

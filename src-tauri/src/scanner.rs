@@ -6,7 +6,7 @@ use std::{
     process::Stdio,
     sync::{
         atomic::{AtomicBool, AtomicUsize, Ordering},
-        Arc, Mutex,
+        Arc, Mutex, OnceLock,
     },
     time::{Duration, Instant},
 };
@@ -282,6 +282,37 @@ pub async fn arp_table() -> HashMap<Ipv4Addr, String> {
         Ok(Ok(out)) => parse_arp_text(&String::from_utf8_lossy(&out.stdout)),
         _ => HashMap::new(),
     }
+}
+
+/// Caché de la tabla ARP: evita lanzar `arp -a` por cada host (una sola lectura por ventana de 250 ms).
+struct ArpCache {
+    at: Option<Instant>,
+    table: HashMap<Ipv4Addr, String>,
+}
+
+static ARP_CACHE: OnceLock<tokio::sync::Mutex<ArpCache>> = OnceLock::new();
+
+fn arp_cache() -> &'static tokio::sync::Mutex<ArpCache> {
+    ARP_CACHE.get_or_init(|| tokio::sync::Mutex::new(ArpCache { at: None, table: HashMap::new() }))
+}
+
+/// MAC de `ip` según la tabla ARP (cacheada). Si no está y la caché tiene ≥250 ms, se relee.
+pub async fn arp_lookup(ip: Ipv4Addr) -> String {
+    let mut c = arp_cache().lock().await;
+    if let Some(m) = c.table.get(&ip) {
+        return m.clone();
+    }
+    if c.at.map_or(true, |t| t.elapsed() >= Duration::from_millis(250)) {
+        c.table = arp_table().await;
+        c.at = Some(Instant::now());
+    }
+    c.table.get(&ip).cloned().unwrap_or_default()
+}
+
+pub async fn arp_cache_clear() {
+    let mut c = arp_cache().lock().await;
+    c.at = None;
+    c.table.clear();
 }
 
 // ───────────────────────── Ping ─────────────────────────
@@ -652,6 +683,7 @@ async fn detect_kind(ip: Ipv4Addr, gw: &HashSet<Ipv4Addr>) -> String {
 
 pub async fn run_scan(ips: Vec<Ipv4Addr>, threads: usize, cancel: Arc<AtomicBool>, emit: EmitFn) {
     let total = ips.len();
+    arp_cache_clear().await;
     let in_range: HashSet<Ipv4Addr> = ips.iter().copied().collect();
     let mut lh = local_hosts();
     for (ip, mac) in local_macs().await {
@@ -689,7 +721,7 @@ pub async fn run_scan(ips: Vec<Ipv4Addr>, threads: usize, cancel: Arc<AtomicBool
                     let (name, old_name, mac) = match locals.get(&ip) {
                         Some((n, m)) => (n.clone(), None, m.clone()),
                         None => {
-                            let mac = arp_table().await.get(&ip).cloned().unwrap_or_default();
+                            let mac = arp_lookup(ip).await;
                             let (n, old) = resolve_name(ip).await;
                             (n, old, mac)
                         }
@@ -1374,5 +1406,15 @@ mod tests {
             let open = scan_ports(Ipv4Addr::LOCALHOST).await;
             assert!(open.contains(&8080));
         }
+    }
+
+    #[tokio::test]
+    async fn cache_arp() {
+        arp_cache_clear().await;
+        let ip: Ipv4Addr = "10.255.255.254".parse().unwrap();
+        assert_eq!(arp_lookup(ip).await, "");
+        assert_eq!(arp_lookup(ip).await, "");
+        arp_cache_clear().await;
+        assert!(arp_cache().lock().await.at.is_none());
     }
 }

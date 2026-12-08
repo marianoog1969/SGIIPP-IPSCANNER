@@ -32,7 +32,6 @@ import { COLS, colLabel, DEFAULT_COLS, Row } from "./columns";
 import { saveBytes } from "./files";
 import Manual from "./Manual";
 import ReportDialog from "./ReportDialog";
-import { confirm } from "@tauri-apps/plugin-dialog";
 import DeviceIcon from "./DeviceIcon";
 import NewsDialog from "./NewsDialog";
 import LogDialog from "./LogDialog";
@@ -46,6 +45,8 @@ import CompareDialog from "./CompareDialog";
 import { recordScan, getHist, histKeys } from "./history";
 import { loadStars, saveStars, starKey, loadKnown, saveKnown, hasMac } from "./marks";
 import { vendorOf, isRandomMac } from "./oui";
+import ConfirmDialog, { type ConfirmReq } from "./ConfirmDialog";
+import WelcomeDialog from "./WelcomeDialog";
 import SoftwareDialog from "./SoftwareDialog";
 import { buildXlsx } from "./excel";
 import SettingsDialog, { DEFAULT_SETTINGS, Settings } from "./SettingsDialog";
@@ -74,6 +75,7 @@ interface Prefs {
   twidth?: Record<string, number>;
   views?: SavedView[];
   hideNews?: boolean;
+  welcomed?: boolean;
   sort?: { key: SortKey; asc: boolean };
   settings?: Settings;
   reportCols?: string[];
@@ -143,7 +145,11 @@ export default function App() {
   const [settings, setSettings] = useState<Settings>({ ...DEFAULT_SETTINGS, ...prefs.settings });
   setLang(initialLang(settings.lang));
   const [reportCols, setReportCols] = useState<string[]>(prefs.reportCols ?? DEFAULT_COLS);
-  const [dialog, setDialog] = useState<null | "report" | "manual" | "news" | "log" | "about" | "compare">(prefs.hideNews ? null : "news");
+  const firstRun = !prefs.welcomed && !prefs.range;
+  const [welcomed, setWelcomed] = useState(!firstRun);
+  const [dialog, setDialog] = useState<null | "report" | "manual" | "news" | "log" | "about" | "compare" | "welcome">(firstRun ? "welcome" : prefs.hideNews ? null : "news");
+  const [confirmReq, setConfirmReq] = useState<ConfirmReq | null>(null);
+  const askConfirm = (r: Omit<ConfirmReq, "resolve">) => new Promise<boolean>((resolve) => setConfirmReq({ ...r, resolve }));
   const [hideNews, setHideNews] = useState(prefs.hideNews ?? false);
   const [showSettings, setShowSettings] = useState(false);
   const [toast, setToast] = useState("");
@@ -177,11 +183,11 @@ export default function App() {
 
   useEffect(() => {
     try {
-      localStorage.setItem(PREFS, JSON.stringify({ range, autoCheck, onlyAlerts, kindFilter, hideNews, sort, settings, reportCols, tcols, twidth, views }));
+      localStorage.setItem(PREFS, JSON.stringify({ welcomed, range, autoCheck, onlyAlerts, kindFilter, hideNews, sort, settings, reportCols, tcols, twidth, views }));
     } catch {
       /* sin almacenamiento: no pasa nada */
     }
-  }, [range, autoCheck, onlyAlerts, kindFilter, hideNews, sort, settings, reportCols, tcols, twidth, views]);
+  }, [welcomed, range, autoCheck, onlyAlerts, kindFilter, hideNews, sort, settings, reportCols, tcols, twidth, views]);
 
   // El texto de estado del pie queda en el idioma antiguo: se limpia al cambiar de idioma
   useEffect(() => {
@@ -644,12 +650,14 @@ export default function App() {
   const openRemote = async (kind: RemoteKind, h: Host) => {
     const label = h.name ? `${h.name} (${h.ip})` : h.ip;
     if (kind === "shutdown" || kind === "reboot") {
-      const ok = await confirm(
-        t(kind === "shutdown" ? "¿Apagar el equipo {label}?" : "¿Reiniciar el equipo {label}?", { label }) +
-          "\n\n" +
-          t("Se ejecutará en 30 segundos con tu usuario de Windows (necesita permisos de administrador en ese equipo). Podrás cancelarlo desde el menú."),
-        { title: kind === "shutdown" ? t("Apagar equipo") : t("Reiniciar equipo"), kind: "warning", okLabel: kind === "shutdown" ? t("Apagar") : t("Reiniciar"), cancelLabel: t("Cancelar") }
-      );
+      const ok = await askConfirm({
+        title: kind === "shutdown" ? t("Apagar equipo") : t("Reiniciar equipo"),
+        message: t(kind === "shutdown" ? "¿Apagar el equipo {label}?" : "¿Reiniciar el equipo {label}?", { label }),
+        items: [{ ip: h.ip, name: h.name }],
+        note: t("Se ejecutará en 30 segundos con tu usuario de Windows (necesita permisos de administrador en ese equipo). Podrás cancelarlo desde el menú."),
+        okLabel: kind === "shutdown" ? t("Apagar") : t("Reiniciar"),
+        danger: true,
+      });
       if (!ok) return;
     }
     try {
@@ -736,13 +744,15 @@ export default function App() {
     if (!targets.length) return setError(t("No hay equipos válidos: este propio equipo no se apaga ni reinicia desde aquí."));
     const verb = kind === "shutdown" ? t("Apagar") : t("Reiniciar");
     if (kind !== "abort") {
-      const names = targets.slice(0, 12).map((h) => `• ${h.name || h.ip} (${h.ip})`).join("\n");
-      const more = targets.length > 12 ? `\n${t("… y {n} más", { n: targets.length - 12 })}` : "";
       const q = kind === "shutdown" ? tn(targets.length, "¿Apagar {n} equipo?", "¿Apagar {n} equipos?") : tn(targets.length, "¿Reiniciar {n} equipo?", "¿Reiniciar {n} equipos?");
-      const ok = await confirm(
-        `${q}\n\n${names}${more}\n\n${t("Se ejecutará en 30 segundos con tu usuario de Windows y podrás cancelarlo desde esta barra.")}${skipped ? `\n\n${t("(Este propio equipo se ha excluido.)")}` : ""}`,
-        { title: q, kind: "warning", okLabel: verb, cancelLabel: t("Cancelar") }
-      );
+      const ok = await askConfirm({
+        title: q,
+        message: q,
+        items: targets,
+        note: `${t("Se ejecutará en 30 segundos con tu usuario de Windows y podrás cancelarlo desde esta barra.")}${skipped ? ` ${t("(Este propio equipo se ha excluido.)")}` : ""}`,
+        okLabel: verb,
+        danger: true,
+      });
       if (!ok) return;
     }
     logEvent("info", `${kind} masivo sobre ${targets.length} equipos: ${targets.map((h) => h.ip).join(", ")}`);
@@ -784,12 +794,14 @@ export default function App() {
     const act = ACTIONS.find((a) => a.id === id)!;
     const targets = [...hosts.values()].filter((h) => marked.has(h.ip));
     if (!targets.length) return;
-    const names = targets.slice(0, 12).map((h) => `• ${h.name || h.ip} (${h.ip})`).join("\n");
-    const more = targets.length > 12 ? `\n${t("… y {n} más", { n: targets.length - 12 })}` : "";
-    const ok = await confirm(
-      `${t("En {n} se {w}.", { n: tn(targets.length, "{n} equipo", "{n} equipos"), w: act.what })}\n\n${names}${more}\n\n${t("Se ejecuta con tu usuario de Windows (necesita ser administrador de esos equipos) y queda anotado en el registro.")}`,
-      { title: act.label.replace("…", ""), kind: "warning", okLabel: t("Ejecutar"), cancelLabel: t("Cancelar") }
-    );
+    const ok = await askConfirm({
+      title: act.label.replace("…", ""),
+      message: t("En {n} se {w}.", { n: tn(targets.length, "{n} equipo", "{n} equipos"), w: act.what }),
+      items: targets,
+      note: t("Se ejecuta con tu usuario de Windows (necesita ser administrador de esos equipos) y queda anotado en el registro."),
+      okLabel: t("Ejecutar"),
+      danger: true,
+    });
     if (!ok) return;
     logEvent("info", `Acción masiva ${id} sobre ${targets.length} equipos: ${targets.map((h) => h.ip).join(", ")}`);
     const fails: string[] = [];
@@ -1107,7 +1119,7 @@ export default function App() {
         {scanning ? (
           <button className="btn danger" onClick={stop}>■ {t("Detener")} · {pct}%</button>
         ) : (
-          <button className="btn primary" onClick={start} disabled={!range.trim()}>▶ {t("Escanear")}</button>
+          <button className="btn primary" data-scan onClick={start} disabled={!range.trim()}>▶ {t("Escanear")}</button>
         )}
         <div className="tools">
           {update && (
@@ -1822,6 +1834,19 @@ export default function App() {
           onOpenSettings={() => setShowSettings(true)}
           onSaved={() => notify(t("Informe PDF guardado"))}
           onClose={() => setDialog(null)}
+        />
+      )}
+      {confirmReq && <ConfirmDialog req={confirmReq} onDone={() => setConfirmReq(null)} />}
+      {dialog === "welcome" && (
+        <WelcomeDialog
+          networks={networks}
+          range={range}
+          setRange={setRange}
+          onScan={() => setTimeout(() => document.querySelector<HTMLButtonElement>(".btn.primary[data-scan]")?.click(), 50)}
+          onClose={(never) => {
+            if (never) setWelcomed(true);
+            setDialog(null);
+          }}
         />
       )}
       {dialog === "news" && (

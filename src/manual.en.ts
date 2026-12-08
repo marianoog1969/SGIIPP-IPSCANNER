@@ -32,7 +32,7 @@ export const SECTIONS_EN: Section[] = [
       {
         t: "ol",
         x: [
-          "When the application opens, your computer's networks are detected and the main one is suggested (for example `192.168.1.0/24`). You can pick another one in the **My networks…** dropdown or type a range by hand.",
+          "When the application opens, your computer's networks are detected and the main one is suggested (for example `192.168.1.0/24`). You can pick another one in the **My networks…** dropdown or type a range by hand. The first time it opens, a **welcome wizard** guides you (network, range, scan).",
           "Press **Scan** (or the `F5` key). Devices appear in the table as they respond; the top bar and the percentage on the button show progress. **Stop** interrupts the scan.",
           "When it finishes, if «Check disks» is on, the application queries the system, RAM and disks of the active devices in the background (6 at a time). Meanwhile you will see pulsing grey bars in those cells.",
           "Click a device to open its **detail panel** on the right.",
@@ -236,7 +236,7 @@ export const SECTIONS_EN: Section[] = [
       },
       {
         t: "p",
-        x: "When devices are ticked a bar appears with: **Reboot**, **Shut down**, **Cancel shutdown**, **Power on**, **Actions** and **Copy IPs**. Reboot and shut down ask for confirmation (with the list of devices) and run **after 30 seconds** with your Windows user, who must be an administrator of those devices. This computer is always excluded. If any fails, which one and why is shown, and it is written to the log.",
+        x: "When devices are ticked a bar appears with: **Reboot**, **Shut down**, **Cancel shutdown**, **Power on**, **Actions** and **Copy IPs**. Reboot and shut down ask for confirmation (with the full list of affected devices) and run **after 30 seconds** with your Windows user, who must be an administrator of those devices. This computer is always excluded. If any fails, which one and why is shown, and it is written to the log.",
       },
     ],
   },

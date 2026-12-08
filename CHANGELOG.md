@@ -14,6 +14,11 @@ npm run version:minor    # novedades
 npm run version:major    # cambio mayor
 ```
 
+## 3.2.0 · 2026-12-08
+- Mejora: el escaneo es más rápido; la tabla ARP (MAC) se lee una sola vez y se reutiliza en vez de lanzar `arp -a` por cada equipo.
+- Mejora: las confirmaciones de apagar, reiniciar y acciones masivas muestran ahora la **lista completa** de equipos afectados (con desplazamiento), no solo los 12 primeros.
+- Novedad: **asistente de primer arranque**: detecta tus redes, propone el rango y escanea con un clic. Se puede desactivar.
+
 ## 3.1.0 · 2026-11-20
 - Mejora: el nombre se toma ahora del propio equipo por NetBIOS (UDP 137, rápido y sin lanzar procesos) y manda sobre el DNS cuando difieren; el nombre antiguo del DNS queda en el aviso ↺. Soluciona IPs reutilizadas cuyo DNS (PTR y A) sigue con el nombre viejo, como MU4WXLIBVIG → MU45CD3137095.
 - Corrección: nombres de equipos que ya no existen (registros DNS inversos antiguos, tipo «mu4wX…») ya no se muestran. El nombre del DNS solo se acepta si el DNS directo lo confirma para esa misma IP; si no, se usa el nombre NetBIOS del propio equipo, o se deja vacío.

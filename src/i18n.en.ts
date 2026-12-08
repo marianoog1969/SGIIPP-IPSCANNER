@@ -495,6 +495,17 @@ const EN: Record<string, string> = {
   "Escaneo automático ({d}): {n} equipo(s) desconocido(s): {l}": "Automatic scan ({d}): {n} unknown device(s): {l}",
   "Equipos importantes": "Important devices",
   "Equipos desconocidos": "Unknown devices",
+  "{n} equipo afectado": "{n} affected device",
+  "{n} equipos afectados": "{n} affected devices",
+  "Bienvenido": "Welcome",
+  "Bienvenido a SGIIPP-IPSCANNER": "Welcome to SGIIPP-IPSCANNER",
+  "Vamos a escanear tu red en tres pasos.": "Let's scan your network in three steps.",
+  "Redes detectadas en este equipo:": "Networks detected on this computer:",
+  "No se ha detectado ninguna red; escribe el rango a mano.": "No network detected; type the range by hand.",
+  "Rango a escanear:": "Range to scan:",
+  "Pulsa «Escanear». Después, con doble clic en un equipo verás su ficha y podrás conectarte, apagarlo o exportar los resultados.": "Press “Scan”. Then double-click a device to see its card, and connect, shut it down or export the results.",
+  "No volver a mostrar este asistente": "Don't show this wizard again",
+  "Ahora no": "Not now",
 };
 
 export default EN;

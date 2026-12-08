@@ -45,7 +45,7 @@ export const SECTIONS_ES: Section[] = [
       {
         t: "ol",
         x: [
-          "Al abrir la aplicación se detectan las redes de tu equipo y se propone la principal (por ejemplo `192.168.1.0/24`). Puedes elegir otra en el desplegable **Mis redes…** o escribir un rango a mano.",
+          "Al abrir la aplicación se detectan las redes de tu equipo y se propone la principal (por ejemplo `192.168.1.0/24`). Puedes elegir otra en el desplegable **Mis redes…** o escribir un rango a mano. La primera vez que se abre aparece un **asistente de bienvenida** que te guía (red, rango y escanear).",
           "Pulsa **Escanear** (o la tecla `F5`). Los equipos van apareciendo en la tabla a medida que responden; la barra superior y el porcentaje del botón indican el avance. Con **Detener** puedes interrumpir el escaneo.",
           "Al terminar, si «Comprobar discos» está activado, la aplicación consulta en segundo plano el sistema, la RAM y los discos de los equipos activos (6 a la vez). Mientras tanto verás barras grises pulsantes en esas celdas.",
           "Haz clic en un equipo para abrir su **ficha** en el panel derecho.",
@@ -249,7 +249,7 @@ export const SECTIONS_ES: Section[] = [
       },
       {
         t: "p",
-        x: "Al marcar equipos aparece una barra con: **Reiniciar**, **Apagar**, **Cancelar apagado**, **Encender**, **Acciones** y **Copiar IPs**. Reiniciar y apagar piden confirmación (con la lista de equipos) y se ejecutan **a los 30 segundos** con tu usuario de Windows, que debe ser administrador de esos equipos. Este propio equipo se excluye siempre. Si alguno falla, se indica cuál y el motivo, y queda en el registro.",
+        x: "Al marcar equipos aparece una barra con: **Reiniciar**, **Apagar**, **Cancelar apagado**, **Encender**, **Acciones** y **Copiar IPs**. Reiniciar y apagar piden confirmación (con la lista completa de equipos afectados) y se ejecutan **a los 30 segundos** con tu usuario de Windows, que debe ser administrador de esos equipos. Este propio equipo se excluye siempre. Si alguno falla, se indica cuál y el motivo, y queda en el registro.",
       },
     ],
   },
