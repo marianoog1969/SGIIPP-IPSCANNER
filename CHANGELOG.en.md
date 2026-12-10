@@ -1,5 +1,8 @@
 # SGIIPP-IPSCANNER · Version history
 
+## 3.3.0 · 2026-12-10
+- New: **splash screen** at startup, in the same style as the Mobiles and SIM Cards app: logo, name, version and loading bar. It shows from the very first instant and fades out once networks are detected (minimum 1.5 s).
+
 ## 3.2.0 · 2026-12-08
 - Improvement: scanning is faster; the ARP table (MAC) is read once and reused instead of launching `arp -a` for every device.
 - Improvement: the confirmations for shutdown, reboot and bulk actions now show the **full list** of affected devices (scrollable), not just the first 12.

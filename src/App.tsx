@@ -47,6 +47,7 @@ import { loadStars, saveStars, starKey, loadKnown, saveKnown, hasMac } from "./m
 import { vendorOf, isRandomMac } from "./oui";
 import ConfirmDialog, { type ConfirmReq } from "./ConfirmDialog";
 import WelcomeDialog from "./WelcomeDialog";
+import Splash from "./Splash";
 import SoftwareDialog from "./SoftwareDialog";
 import { buildXlsx } from "./excel";
 import SettingsDialog, { DEFAULT_SETTINGS, Settings } from "./SettingsDialog";
@@ -148,6 +149,20 @@ export default function App() {
   const firstRun = !prefs.welcomed && !prefs.range;
   const [welcomed, setWelcomed] = useState(!firstRun);
   const [dialog, setDialog] = useState<null | "report" | "manual" | "news" | "log" | "about" | "compare" | "welcome">(firstRun ? "welcome" : prefs.hideNews ? null : "news");
+  const [netsReady, setNetsReady] = useState(false);
+  const [minDone, setMinDone] = useState(false);
+  const [splashGone, setSplashGone] = useState(false);
+  // Splash: visible al menos 1,5 s y hasta que las redes estén detectadas (o haya error).
+  useEffect(() => {
+    const id = setTimeout(() => setMinDone(true), 1500);
+    return () => clearTimeout(id);
+  }, []);
+  const splashLeaving = minDone && netsReady;
+  useEffect(() => {
+    if (!splashLeaving) return;
+    const id = setTimeout(() => setSplashGone(true), 450);
+    return () => clearTimeout(id);
+  }, [splashLeaving]);
   const [confirmReq, setConfirmReq] = useState<ConfirmReq | null>(null);
   const askConfirm = (r: Omit<ConfirmReq, "resolve">) => new Promise<boolean>((resolve) => setConfirmReq({ ...r, resolve }));
   const [hideNews, setHideNews] = useState(prefs.hideNews ?? false);
@@ -333,7 +348,8 @@ export default function App() {
         setNetworks(n);
         if (n.length) setRange((r) => r || n[0].cidr);
       })
-      .catch((e) => setError(String(e)));
+      .catch((e) => setError(String(e)))
+      .finally(() => setNetsReady(true));
   }, []);
 
   rangeRef.current = range;
@@ -1836,6 +1852,7 @@ export default function App() {
           onClose={() => setDialog(null)}
         />
       )}
+      {!splashGone && <Splash leaving={splashLeaving} />}
       {confirmReq && <ConfirmDialog req={confirmReq} onDone={() => setConfirmReq(null)} />}
       {dialog === "welcome" && (
         <WelcomeDialog

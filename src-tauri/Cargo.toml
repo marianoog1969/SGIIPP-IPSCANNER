@@ -1,6 +1,6 @@
 [package]
 name = "SGIIPP-IPSCANNER"
-version = "3.2.0"
+version = "3.3.0"
 description = "SGIIPP-IPSCANNER: escáner de red (nombre, IP, MAC, sistema, RAM y discos)"
 edition = "2021"
 

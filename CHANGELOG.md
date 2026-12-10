@@ -14,6 +14,9 @@ npm run version:minor    # novedades
 npm run version:major    # cambio mayor
 ```
 
+## 3.3.0 · 2026-12-10
+- Novedad: **pantalla de inicio (splash)** al arrancar, con el mismo estilo que la app Móviles y Tarjetas SIM: logo, nombre, versión y barra de carga. Se ve desde el primer instante y desaparece al detectar las redes (mínimo 1,5 s).
+
 ## 3.2.0 · 2026-12-08
 - Mejora: el escaneo es más rápido; la tabla ARP (MAC) se lee una sola vez y se reutiliza en vez de lanzar `arp -a` por cada equipo.
 - Mejora: las confirmaciones de apagar, reiniciar y acciones masivas muestran ahora la **lista completa** de equipos afectados (con desplazamiento), no solo los 12 primeros.
